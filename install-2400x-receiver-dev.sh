@@ -4,6 +4,7 @@
 # DEMOD_2400X build from this directory with install-2400x-dev.sh.
 #
 #   sudo sh install-2400x-receiver-dev.sh rtl              RTL-SDR dongle
+#   sudo sh install-2400x-receiver-dev.sh rsp1             original SDRplay RSP1 (no bias-T)
 #   sudo sh install-2400x-receiver-dev.sh rsp1b            SDRplay RSP1B, bias-T off
 #   sudo sh install-2400x-receiver-dev.sh rsp1b-bias-t     SDRplay RSP1B, bias-T on
 #                                                          (powers a masthead preamp)
@@ -12,7 +13,7 @@
 # RECEIVER_SERIAL, RECEIVER_GAIN, EXTRA_OPTIONS). The RTL-SDR settings are saved
 # once as /etc/default/dump1090-fa.rtl and restored by 'rtl'.
 #
-# The RSP1B needs the SDRplay API (3.15) and the SoapySDRPlay3 module installed,
+# The RSP1 and RSP1B need the SDRplay API (3.15) and the SoapySDRPlay3 module installed,
 # and this directory built with SoapySDR support ("SoapySDR support: yes").
 set -e
 
@@ -45,7 +46,7 @@ case "$1" in
             set_key EXTRA_OPTIONS '""'
         fi
         ;;
-    rsp1b|rsp1b-bias-t)
+    rsp1|rsp1b|rsp1b-bias-t)
         "$HERE/dump1090" --help 2>&1 | grep -q -- --device-setting \
             || { echo "$HERE/dump1090 has no SoapySDR support, install libsoapysdr-dev and rebuild" >&2; exit 1; }
         if grep -q "^RECEIVER=rtlsdr" "$DEFAULTS"; then
@@ -61,7 +62,7 @@ case "$1" in
         fi
         ;;
     *)
-        echo "usage: sudo sh $0 rtl | rsp1b | rsp1b-bias-t" >&2
+        echo "usage: sudo sh $0 rtl | rsp1 | rsp1b | rsp1b-bias-t" >&2
         exit 1
         ;;
 esac

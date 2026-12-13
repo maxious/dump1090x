@@ -23,6 +23,7 @@
 
 #include <SoapySDR/Version.h>
 #include <SoapySDR/Device.h>
+#include <SoapySDR/Errors.h>
 #include <SoapySDR/Formats.h>
 
 static struct {
@@ -46,6 +47,7 @@ static struct {
     SoapySDRRange gain_range;
     int current_gain_step;
 
+    bool is_sdrplay;
     int sdrplay_lna_max;    // >= 0: SDRplay model in sdrplay_models[], highest LNA state at 1090 MHz;
                             // total gain is then set through IFGR/RFGR here (soapySetTotalGain())
 } SOAPY;
@@ -65,6 +67,7 @@ static const struct {
     const char *hw_key;     // SoapySDRPlay3 hardware key
     int lna_max;            // highest LNA state in L-band
 } sdrplay_models[] = {
+    { "RSP1",  3 },         // states 0..3 tested at 1090 MHz with API 3.15
     { "RSP1B", 8 },         // 9 L-band LNA states; tested on hardware
 
     // Needs testing on hardware before enabling. L-band LNA state counts from the
@@ -72,7 +75,7 @@ static const struct {
     // { "RSP1A",  8 },     // needs testing: RSPIA_NUM_LNA_STATES_LBAND 9 (sdrplay_api_rsp1a.h)
     // { "RSPduo", 8 },     // needs testing: RSPDUO_NUM_LNA_STATES_LBAND 9 (sdrplay_api_rspDuo.h)
     // { "RSPdx", 18 },     // needs testing: RSPDX_NUM_LNA_STATES_LBAND 19 (sdrplay_api_rspDx.h)
-    // RSP1, RSP2 and RSPdx-R2: no L-band figure in the headers; need the LNA state
+    // RSP2 and RSPdx-R2: no L-band figure in the headers; need the LNA state
     // count at 1090 MHz and testing
 };
 
@@ -278,14 +281,14 @@ bool soapyOpen(void)
     }
     SoapySDRKwargs_clear(&result);
 
-    bool is_sdrplay = false;
+    SOAPY.is_sdrplay = false;
     char* driver_key = SoapySDRDevice_getDriverKey(SOAPY.dev);
     if (driver_key) {
         fprintf(stderr, "soapy: driver key:      %s\n", driver_key);
 
         // Apply driver-specific defaults
         if (!strcmp(driver_key, "SDRplay")) {
-            is_sdrplay = true;
+            SOAPY.is_sdrplay = true;
             // Default to 5MHz bandwidth
             if (SOAPY.bandwidth == 0)
                 SOAPY.bandwidth = 5.0e6;
@@ -297,7 +300,7 @@ bool soapyOpen(void)
     char* hw_key = SoapySDRDevice_getHardwareKey(SOAPY.dev);
     if (hw_key) {
         fprintf(stderr, "soapy: hardware key:    %s\n", hw_key);
-        for (size_t i = 0; is_sdrplay && i < sizeof(sdrplay_models) / sizeof(sdrplay_models[0]); i++)
+        for (size_t i = 0; SOAPY.is_sdrplay && i < sizeof(sdrplay_models) / sizeof(sdrplay_models[0]); i++)
             if (!strcmp(hw_key, sdrplay_models[i].hw_key))
                 SOAPY.sdrplay_lna_max = sdrplay_models[i].lna_max;
         SoapySDR_free(hw_key);
@@ -545,13 +548,23 @@ void soapyRun()
     unsigned int dropped = 0;
     uint64_t sampleCounter = 0;
 
+    // SoapySDRPlay3 can return TIMEOUT immediately while draining buffers
+    // after activation. Allow up to five seconds for the first samples.
+    const uint64_t startup_deadline = mstime() + 5000;
     while (!Modes.exit) {
-        int flags;
+        int flags = 0;
         long long timeNs;
-        int samples_read = SoapySDRDevice_readStream(SOAPY.dev, SOAPY.stream, (void *) &buf, buffer_elements, &flags, &timeNs, 5000000);
+        bool starting = SOAPY.is_sdrplay && sampleCounter == 0;
+        int samples_read = SoapySDRDevice_readStream(SOAPY.dev, SOAPY.stream, (void *) &buf, buffer_elements, &flags, &timeNs, starting ? 100000 : 5000000);
+        if (starting && samples_read == SOAPY_SDR_TIMEOUT && mstime() < startup_deadline) {
+            const struct timespec delay = { 0, 10000000 }; // avoid spinning on immediate timeouts
+            nanosleep(&delay, NULL);
+            continue;
+        }
         if (samples_read <= 0) {
-            fprintf(stderr, "soapy: readStream failed: %s\n", SoapySDRDevice_lastError());
-            return;
+            fprintf(stderr, "soapy: readStream failed (%s): %s\n",
+                    samples_read ? SoapySDR_errToStr(samples_read) : "no samples", SoapySDRDevice_lastError());
+            break;
         }
 
         struct mag_buf *outbuf = fifo_acquire(0 /* no wait */);
