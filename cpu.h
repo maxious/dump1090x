@@ -5,6 +5,8 @@
 int cpu_supports_avx(void);
 int cpu_supports_avx2(void);
 
+int cpu_supports_sse4_1(void);
+
 // ARM
 int cpu_supports_armv7_neon_vfpv4(void);
 

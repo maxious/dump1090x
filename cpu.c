@@ -103,3 +103,20 @@ int cpu_supports_avx2(void)
     return 0;
 #endif
 }
+
+int cpu_supports_sse4_1(void)
+{
+#ifdef HAVE_X86_CPUID
+    unsigned int maxlevel = __get_cpuid_max (0, 0);
+    if (maxlevel < 1)
+        return 0;
+
+    unsigned eax, ebx, ecx, edx;
+    __cpuid(1, eax, ebx, ecx, edx);
+    /* -msse4.1 -mssse3 -mpopcnt are used to build the SSE4.1 flavor. */
+    const unsigned required = bit_SSSE3 | bit_SSE4_1 | bit_POPCNT;
+    return (ecx & required) == required;
+#else
+    return 0;
+#endif
+}

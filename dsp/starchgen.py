@@ -82,6 +82,11 @@ gen.add_flavor(
     description = 'x86 with AVX2',
     compile_flags = ['-mavx2', '-ffast-math'],
     test_function = 'cpu_supports_avx2')
+sse41 = gen.add_flavor(
+    name = 'x86_sse4_1',
+    description = 'x86 with SSSE3/SSE4.1/POPCNT',
+    compile_flags = ['-mssse3', '-msse4.1', '-mpopcnt', '-ffast-math'],
+    test_function = 'cpu_supports_sse4_1')
 
 gen.add_mix(
     name = 'generic',
@@ -101,12 +106,13 @@ gen.add_mix(
 gen.add_mix(
     name = 'x86',
     description = 'x86-64',
-    flavors = ['x86_avx2', 'generic'],
+    flavors = ['x86_avx2', 'x86_sse4_1', 'generic'],
     wisdom_file = 'wisdom.x86')
 
 gen.scan_impls('dsp/impl/*.generic.c')
 gen.scan_impls('dsp/impl/*.neon.c', flavors=[armv7a_neon_vfpv4, armv8_neon_simd])
 gen.scan_impls('dsp/impl/*.avx2.c', flavors=['x86_avx2'])
+gen.scan_impls('dsp/impl/*.sse4_1.c', flavors=[sse41])
 gen.scan_benchmarks('dsp/impl/*.benchmark.c')
 
 gen.generate()

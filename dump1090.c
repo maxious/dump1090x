@@ -304,6 +304,8 @@ static void showDSP()
         printf("AVX ");
     if (cpu_supports_avx2())
         printf("AVX2 ");
+    if (cpu_supports_sse4_1())
+        printf("SSE4.1 ");
     if (cpu_supports_armv7_neon_vfpv4())
         printf("ARMv7+NEON+VFPv4 ");
     printf("\n");

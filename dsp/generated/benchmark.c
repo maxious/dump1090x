@@ -1928,6 +1928,12 @@ static void starch_benchmark_usage(const char *argv0)
             "x86_avx2",
             cpu_supports_avx2() ? "supported" : "not supported");
 #endif
+#ifdef STARCH_FLAVOR_X86_SSE4_1
+    fprintf(stderr,
+            "  %-15s  %s\n",
+            "x86_sse4_1",
+            cpu_supports_sse4_1() ? "supported" : "not supported");
+#endif
 
       fprintf(stderr,
               "\nFunctions: "

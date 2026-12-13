@@ -172,6 +172,21 @@ the samples went to stock and 6.4% of frames were lost; with the core to
 itself, or shared with one, it never fell back. File input (`--ifile`) never
 falls back, so tests always run DEMOD_2400X.
 
+## x86 build flavors
+
+On x86-64 there are three starch flavors: AVX2, SSSE3/SSE4.1/POPCNT, and
+generic. They are selected at runtime via CPUID, so one binary runs on both
+types of machine. The SSE4.1 flavor compiles the generic kernels with
+`-mssse3 -msse4.1 -mpopcnt -ffast-math`, letting GCC auto-vectorize them for
+older CPUs (Goldmont/Goldmont Plus/Tremont, Jaguar/Puma) that lack AVX2, and
+adds a handwritten `count_above_u16` kernel. `wisdom.x86` lists the measured
+order; kernels where the SSE4.1 build is slower stay on the generic build.
+
+`starch` is vendored under `starch/` (generator, templates and example).
+Normal builds use the checked-in `dsp/generated/` files and need neither
+Python nor Mako. After changing `dsp/starchgen.py`, a flavor, or `wisdom.x86`,
+regenerate with `python3 dsp/starchgen.py .`.
+
 ## Compilers
 
 Built with the same options as the GitHub workflow

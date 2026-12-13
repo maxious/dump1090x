@@ -27,10 +27,12 @@
 
 set_source_files_properties(dsp/generated/flavor.x86_avx2.c PROPERTIES COMPILE_OPTIONS "-mavx2;-ffast-math")
 
+set_source_files_properties(dsp/generated/flavor.x86_sse4_1.c PROPERTIES COMPILE_OPTIONS "-mssse3;-msse4.1;-mpopcnt;-ffast-math")
+
 set_source_files_properties(dsp/generated/flavor.generic.c PROPERTIES COMPILE_OPTIONS "")
 
 macro(add_starch_library target)
-  add_library(${target} ${ARGN} dsp/generated/flavor.x86_avx2.c dsp/generated/flavor.generic.c dsp/generated/dispatcher.c)
+  add_library(${target} ${ARGN} dsp/generated/flavor.x86_avx2.c dsp/generated/flavor.x86_sse4_1.c dsp/generated/flavor.generic.c dsp/generated/dispatcher.c)
   target_include_directories(${target} PRIVATE "dsp/generated")
   target_compile_definitions(${target} PUBLIC "STARCH_MIX_X86")
 endmacro()
